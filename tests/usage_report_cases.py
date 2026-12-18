@@ -33,7 +33,7 @@ class UsageReport(unittest.TestCase):
             path.mkdir()
         self.nm = self.root/'nm.sqlite'
         self.output = self.root/'report.html'
-        self.env = dict(os.environ, FM_HOME=str(self.home))
+        self.env = dict(os.environ, FM_HOME=str(self.home), JOB_RUNNER_BACKPRESSURE=str(self.root/'runner-backpressure'))
         for key in ['FM_DATA_OVERRIDE', 'FM_STATE_OVERRIDE', 'FM_PROJECTS_OVERRIDE']:
             self.env.pop(key, None)
         self.fakebin = self.root/'fakebin'
@@ -612,6 +612,20 @@ class UsageReport(unittest.TestCase):
         top=result.split('Task / session\n',1)[1].splitlines()[0]
         self.assertEqual(top.split(),['1,240',f'{expected:.2f}%','codex','main','chat','codex-main'])
         self.assertIn('main chat: 15.00% (1); supervision: 15.00% (1)',result)
+
+    def test_refresh_waits_while_the_mac_is_slowed_down(self):
+        backpressure = self.root/'runner-backpressure'
+        backpressure.write_text('swap-ins ran 502,045 pages a minute over the last 2 minutes, over the 150,000 limit, since 6:28 PM EST\n\nTop memory owners:\n')
+        out = self.cli('refresh', '--now', str(self.now)).stdout
+        self.assertRegex(out, r'refresh skipped: the Mac is slowed down: swap-ins ran 502,045 pages a minute')
+        self.assertFalse(self.output.exists())
+        self.assertFalse((self.home/'data/usage-report/usage.sqlite').exists())
+        self.cli('report', '--now', str(self.now))
+        self.assertTrue(self.output.exists(), 'only refresh waits')
+        self.output.unlink()
+        backpressure.unlink()
+        self.cli('refresh', '--now', str(self.now))
+        self.assertTrue(self.output.exists())
 
     def test_text_ignores_new_run_before_refresh(self):
         self.nm_db(completed=False)

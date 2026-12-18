@@ -797,6 +797,7 @@ Unknown attribution remains unassigned.
 
 The executable's `--help` owns source roots, overrides, incremental import, overlap accounting, quota sampling, and launchd definition commands.
 Its `refresh` command imports, samples through `quota-axi` without credential refresh or permission prompts, and renders the report.
+While `/tmp/runner-backpressure` exists (`JOB_RUNNER_BACKPRESSURE` names another file), `refresh` prints one skip line with the file's first line and exits 0: pstack-pi's `runner/slowdown.ts` keeps that file while the Mac swaps hard, and the next hourly run catches up.
 Its `report` and `refresh` commands write the HTML and compact text summary from the same in-memory accounting, exclusions, windows, and quota allocation.
 Its `text` command prints that saved summary with its generation time, provider overview, and top ten sessions.
 It reads only the summary file, not the store or live ledger, so numbers stay aligned with the last render even when source data changes.
